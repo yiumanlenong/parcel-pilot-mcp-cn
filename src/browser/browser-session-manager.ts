@@ -25,6 +25,7 @@ export interface BrowserSession {
   closeHeldPage?(): Promise<void>;
   cookies?(url?: string): Promise<SessionCookie[]>;
   requestJson?(url: string, headers?: Record<string, string>): Promise<unknown>;
+  postJson?(url: string, formBody: string, headers?: Record<string, string>): Promise<unknown>;
   /** Visit a page briefly (e.g. to bootstrap MTOP token cookies). */
   warmUp?(url: string): Promise<void>;
   close?(): Promise<void>;
@@ -157,6 +158,33 @@ class PlaywrightBrowserSession implements BrowserSession {
     for (let attempt = 0; attempt < 3 && !response; attempt++) {
       try {
         response = await context.request.get(url, { headers, timeout: 15_000 });
+      } catch (error) {
+        lastError = error;
+      }
+    }
+    if (!response) {
+      const detail = lastError instanceof Error ? lastError.message.split("\n")[0] : String(lastError);
+      throw new Error(`请求 ${new URL(url).hostname} 失败（15 秒超时或网络错误，已重试 2 次）：${detail}`);
+    }
+    const text = await response.text();
+    try {
+      return JSON.parse(text);
+    } catch {
+      throw new Error(`Non-JSON response (HTTP ${response.status()}) from ${new URL(url).hostname}`);
+    }
+  }
+
+  async postJson(url: string, formBody: string, headers: Record<string, string> = {}): Promise<unknown> {
+    const context = await this.getContext();
+    let response;
+    let lastError: unknown;
+    for (let attempt = 0; attempt < 3 && !response; attempt++) {
+      try {
+        response = await context.request.post(url, {
+          headers: { "Content-Type": "application/x-www-form-urlencoded", ...headers },
+          data: formBody,
+          timeout: 15_000
+        });
       } catch (error) {
         lastError = error;
       }
