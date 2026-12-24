@@ -1,0 +1,63 @@
+{
+  "name": "parcel-pilot-mcp-cn",
+  "version": "0.2.0",
+  "description": "私有快递查询 MCP：淘宝扫码登录后查询菜鸟包裹、取件码、驿站与物流轨迹，也保留淘宝/京东适配。",
+  "type": "module",
+  "bin": {
+    "parcel-pilot-mcp-cn": "./dist/server.js"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "call-tool": "tsx src/cli/call-tool.ts",
+    "dev": "tsx src/server.ts",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "lint": "tsc -p tsconfig.json --noEmit",
+    "start": "node dist/server.js",
+    "postinstall": "playwright install chromium"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "README.en.md",
+    ".env.example"
+  ],
+  "keywords": [
+    "ai-agent",
+    "browser-automation",
+    "local-first",
+    "mcp",
+    "model-context-protocol",
+    "package-tracking",
+    "packages",
+    "playwright",
+    "taobao",
+    "jd",
+    "cainiao",
+    "china"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.0.0",
+    "cheerio": "^1.2.0",
+    "playwright": "^1.44.0",
+    "zod": "^3.23.8"
+  },
+  "devDependencies": {
+    "@types/node": "^25.6.0",
+    "tsx": "^4.21.0",
+    "typescript": "^6.0.3",
+    "vitest": "^4.1.5"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "overrides": {
+    "ip-address": "10.2.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/yiumanlenong/parcel-pilot-mcp-cn.git"
+  },
+  "homepage": "https://github.com/yiumanlenong/parcel-pilot-mcp-cn"
+}

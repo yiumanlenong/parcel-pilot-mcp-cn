@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.env
+data/
+var/
+browser-profiles/
+tmp-login/
+*.log
+.DS_Store

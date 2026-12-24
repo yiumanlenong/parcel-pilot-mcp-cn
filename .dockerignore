@@ -1,0 +1,10 @@
+node_modules/
+dist/
+data/
+var/
+browser-profiles/
+tmp-login/
+.env
+.git/
+.DS_Store
+npm-debug.log*
