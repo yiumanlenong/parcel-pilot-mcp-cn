@@ -1,6 +1,6 @@
 {
   "name": "parcel-pilot-mcp-cn",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "私有快递查询 MCP：淘宝扫码登录后查询菜鸟包裹、取件码、驿站与物流轨迹，也保留淘宝/京东适配。",
   "type": "module",
   "bin": {
