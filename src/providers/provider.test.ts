@@ -60,42 +60,54 @@ describe("TaobaoProvider", () => {
 });
 
 describe("JdProvider", () => {
-  it("returns a manual QR login instruction with a screenshot path", async () => {
-    const session = new FakeBrowserSession();
-    const provider = new JdProvider(session, {
-      artifactDir: "/tmp/artifacts",
-      now: () => new Date("2026-05-06T08:00:00.000+08:00")
-    });
+  class FakeJdSession extends FakeBrowserSession {
+    heldUrl = "";
+    constructor(private readonly loggedIn: boolean) { super(); }
+    async openHeldPage(url: string, screenshotPath: string) {
+      this.heldUrl = url;
+      return { url, title: "京东登录", screenshotPath, html: "<html>扫码登录</html>" };
+    }
+    async heldPageText() { return "扫码登录"; }
+    async closeHeldPage() {}
+    async cookies() {
+      return this.loggedIn ? [{ name: "thor", value: "x", domain: ".jd.com" }] : [];
+    }
+    async postJson(url: string) {
+      if (url.includes("pcorder_center_traceMultiPackage")) {
+        return { success: true, data: { packages: [{ shipId: "JDVA0001", thirdName: "京东快递",
+          orderTrackInfoList: [{ time: "2026-12-24 09:00:00", title: "包裹正在派送" }] }] } };
+      }
+      if (url.includes("pcorder_center_list")) {
+        return { success: true, data: { totalNum: 1, orderList: [
+          { orderId: "300000000001", statusInfo: { orderStateName: "等待收货" }, wareList: [{ name: "示例商品" }] }
+        ] } };
+      }
+      return { success: true, data: {} };
+    }
+  }
 
+  it("opens JD QR login and keeps the page held", async () => {
+    const session = new FakeJdSession(false);
+    const provider = new JdProvider(session, { artifactDir: "/tmp/artifacts" });
     const result = await provider.login();
-
-    expect(result).toMatchObject({
-      provider: "jd",
-      status: "manual_action_required",
-      screenshotPath: "/tmp/artifacts/login/jd-login.png"
-    });
-    expect(session.captures[0].url).toContain("passport.jd.com");
+    expect(result).toMatchObject({ provider: "jd", status: "manual_action_required",
+      screenshotPath: "/tmp/artifacts/login/jd-login.png" });
+    expect(session.heldUrl).toContain("passport.jd.com");
   });
 
-  it("syncs JD packages from captured HTML", async () => {
-    const session = new FakeBrowserSession(`
-      <section class="package-card" data-id="jd-2001">
-        <div class="package-title">Coffee beans</div>
-        <div class="package-status">派送中</div>
-        <div class="tracking-number">JD123</div>
-      </section>
-    `);
+  it("syncs JD orders via order API with trace", async () => {
+    const session = new FakeJdSession(true);
     const provider = new JdProvider(session, { artifactDir: "/tmp/artifacts" });
-
     const result = await provider.syncPackages();
-
     expect(result.packages).toHaveLength(1);
-    expect(result.packages[0]).toMatchObject({
-      id: "jd-2001",
-      source: "jd",
-      status: "out_for_delivery",
-      trackingNumber: "JD123"
-    });
+    expect(result.packages[0]).toMatchObject({ id: "jd-300000000001", source: "jd",
+      status: "in_transit", trackingNumber: "JDVA0001", carrier: "京东快递" });
+    expect(result.packages[0].events).toHaveLength(1);
+  });
+
+  it("throws not-logged-in when session is empty", async () => {
+    const provider = new JdProvider(new FakeJdSession(false), { artifactDir: "/tmp/artifacts" });
+    await expect(provider.syncPackages()).rejects.toThrow(/未登录/);
   });
 });
 
